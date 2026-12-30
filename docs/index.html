@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Люблю тебя</title>
+<title>I love u</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -37,7 +37,7 @@ footer{
 </style>
 </head>
 <body>
-<canvas id="stage" role="img" aria-label="Сердце из слов «люблю тебя» на разных языках мира"></canvas>
+<canvas id="stage" role="img" aria-label="Сердце из слов «I love u» на разных языках мира"></canvas>
 <footer>
   <div id="caption"></div>
   <button id="swap" type="button">цветок</button>
@@ -48,11 +48,11 @@ footer{
 // ───────────── Что можно менять ─────────────
 
 // Главная фраза в середине сердца и под цветком
-const HERO = 'люблю тебя';
+const HERO = 'I love u', HERO_LANG = 'по-английски';
 
 // [фраза, подпись при нажатии]
 const PHRASES = [
-  ['I love you','по-английски'],['Je t’aime','по-французски'],['Te quiero','по-испански'],
+  ['Я люблю тебя','по-русски'],['Je t’aime','по-французски'],['Te quiero','по-испански'],
   ['Ti amo','по-итальянски'],['Ich liebe dich','по-немецки'],['Eu te amo','по-португальски'],
   ['Kocham cię','по-польски'],['Miluji tě','по-чешски'],['Ľúbim ťa','по-словацки'],
   ['Я тебе кохаю','по-украински'],['Я цябе кахаю','по-белорусски'],['Обичам те','по-болгарски'],
@@ -129,9 +129,9 @@ function buildHeart(){
   // Главная строка: во всю ширину сердца
   ctx.font='900 100px Sofia';
   const heroW=ctx.measureText(HERO).width/100;
-  const heroSize=Math.min(R*1.86/heroW,R*.62), heroH=heroSize*.72;
+  const heroSize=Math.min(R*1.86/heroW,R*.78), heroH=heroSize*.72;
   const heroY=cy+R*.05;
-  hero={text:HERO,lang:'по-русски',x:cx,y:heroY,w:heroSize*heroW,h:heroH,size:heroSize,hero:true};
+  hero={text:HERO,lang:HERO_LANG,x:cx,y:heroY,w:heroSize*heroW,h:heroH,size:heroSize,hero:true};
 
   const place=(top,h)=>{
     const mid=top+h/2, size=h*1.2;
@@ -441,7 +441,7 @@ function show(name){
   scene=name; const flower=name==='flower';
   document.body.classList.toggle('flower',flower);
   swap.textContent=flower?'сердце':'цветок';
-  canvas.setAttribute('aria-label',flower?'Гибискус из символов ASCII, который распускается':'Сердце из слов «люблю тебя» на разных языках мира');
+  canvas.setAttribute('aria-label',flower?'Гибискус из символов ASCII, который распускается':'Сердце из слов «I love u» на разных языках мира');
   if(inTelegram) try{const c=flower?'#000000':'#ffffff';tg.setBackgroundColor(c);tg.setHeaderColor(c);tg.setBottomBarColor?.(c)}catch{}
   flower?resetFlower():resetHeart();
 }
