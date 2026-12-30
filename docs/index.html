@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Люблю тебя</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face{font-family:Sofia;src:url(sofia-latin.woff2);font-weight:1 1000;unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2018-201A,U+2026}
+@font-face{font-family:Sofia;src:url(sofia-latin-ext.woff2);font-weight:1 1000;unicode-range:U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+136-13E,U+141-148,U+14A-14D,U+150-151,U+154-15B,U+15E-167,U+16A-16B,U+16E-17E,U+218-21B}
+@font-face{font-family:Sofia;src:url(sofia-cyrillic.woff2);font-weight:1 1000;unicode-range:U+400-45F,U+490-491}
+@font-face{font-family:Sofia;src:url(sofia-cyrillic-ext.woff2);font-weight:1 1000;unicode-range:U+4E2-4E3,U+4EE-4EF}
+@font-face{font-family:Sofia;src:url(sofia-greek.woff2);font-weight:1 1000;unicode-range:U+384-38A,U+38C,U+38E-3A1,U+3A3-3CE}
+@font-face{font-family:Plex;src:url(plex-mono.woff2);font-weight:600}
+
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  --bg:#fff;--ink:#000;
+  background:var(--bg);color:var(--ink);
+  font:700 24px/1 Sofia,"Arial Narrow",sans-serif;
+  overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+body.flower{--bg:#000;--ink:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+footer{
+  position:fixed;left:0;right:0;bottom:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px calc(12px + var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px));
+}
+#swap{
+  pointer-events:auto;cursor:pointer;height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;
+}
+#swap:focus-visible{outline:2px solid;outline-offset:4px}
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="Сердце из слов «люблю тебя» на разных языках мира"></canvas>
+<footer>
+  <div id="caption"></div>
+  <button id="swap" type="button">цветок</button>
+</footer>
+
+<script>
+{
+// ───────────── Что можно менять ─────────────
+
+// Главная фраза в середине сердца и под цветком
+const HERO = 'люблю тебя';
+
+// [фраза, подпись при нажатии]
+const PHRASES = [
+  ['I love you','по-английски'],['Je t’aime','по-французски'],['Te quiero','по-испански'],
+  ['Ti amo','по-итальянски'],['Ich liebe dich','по-немецки'],['Eu te amo','по-португальски'],
+  ['Kocham cię','по-польски'],['Miluji tě','по-чешски'],['Ľúbim ťa','по-словацки'],
+  ['Я тебе кохаю','по-украински'],['Я цябе кахаю','по-белорусски'],['Обичам те','по-болгарски'],
+  ['Волим те','по-сербски'],['Volim te','по-хорватски'],['Ljubim te','по-словенски'],
+  ['Те сакам','по-македонски'],['Aš tave myliu','по-литовски'],['Es tevi mīlu','по-латышски'],
+  ['Ma armastan sind','по-эстонски'],['Minä rakastan sinua','по-фински'],['Szeretlek','по-венгерски'],
+  ['Te iubesc','по-румынски'],['Ik hou van jou','по-нидерландски'],['Jeg elsker dig','по-датски'],
+  ['Jeg elsker deg','по-норвежски'],['Jag älskar dig','по-шведски'],['Ég elska þig','по-исландски'],
+  ['Tá grá agam duit','по-ирландски'],['Σ’ αγαπώ','по-гречески'],['Të dua','по-албански'],
+  ['T’estimo','по-каталански'],['Maite zaitut','по-баскски'],['Inħobbok','по-мальтийски'],
+  ['Te amo','на латыни'],['Mi amas vin','на эсперанто'],['Ek is lief vir jou','на африкаанс'],
+  ['Seni seviyorum','по-турецки'],['Səni sevirəm','по-азербайджански'],['Мен сені сүйемін','по-казахски'],
+  ['Мен сени сүйөм','по-киргизски'],['Men seni sevaman','по-узбекски'],['Туро дӯст медорам','по-таджикски'],
+  ['Мин сине яратам','по-татарски'],['Би чамд хайртай','по-монгольски'],['მიყვარხარ','по-грузински'],
+  ['Ես քեզ սիրում եմ','по-армянски'],['أحبك','по-арабски'],['دوستت دارم','по-персидски'],
+  ['मुझे तुमसे प्यार है','на хинди'],['আমি তোমাকে ভালোবাসি','по-бенгальски'],['म तिमीलाई माया गर्छु','по-непальски'],
+  ['நான் உன்னை காதலிக்கிறேன்','по-тамильски'],['ฉันรักเธอ','по-тайски'],['我爱你','по-китайски'],
+  ['愛してる','по-японски'],['사랑해','по-корейски'],['Aku cinta kamu','по-индонезийски'],
+  ['Mahal kita','на тагальском'],['Nakupenda','на суахили'],['Ngiyakuthanda','на зулу'],
+];
+
+
+// ───────────── Общее ─────────────
+
+const tg = window.Telegram?.WebApp;
+const inTelegram = !!tg?.initData;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const canvas = document.getElementById('stage'), ctx = canvas.getContext('2d');
+const caption = document.getElementById('caption'), swap = document.getElementById('swap');
+const SYSTEM = 'system-ui,"Noto Sans",sans-serif';
+const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
+const ease = v => 1-Math.pow(1-clamp(v),3);
+const smooth = v => (v=clamp(v),v*v*(3-2*v));
+const back = v => {v=clamp(v)-1;return 1+2.2*v*v*v+1.2*v*v};
+const pick = a => a[Math.random()*a.length|0];
+const buzz = kind => {try{if(inTelegram)tg.HapticFeedback.impactOccurred(kind)}catch{}};
+
+let W=0, H=0, dpr=1, scene='heart', time=0, last=0, areaH=0;
+
+function say(text){if(caption.textContent!==text) caption.textContent=text}
+
+// ───────────── Сердце ─────────────
+
+// В Sofia нет букв этих алфавитов: такие фразы целиком рисуем системным шрифтом
+const inSofia = t => !/[^\u0020-\u024f\u0384-\u03ce\u0400-\u045f\u04e2\u04e3\u04ee\u04ef\u2019]|ə/i.test(t);
+const fontOf = (t,size) => inSofia(t) ? `800 ${size}px Sofia` : `700 ${size*.8}px ${SYSTEM}`;
+
+let items=[], hero=null, heartR=1, beatAt=-9, nextBeat=0, beatNo=0, focus=null, focusUntil=0;
+const RINGS=6;
+
+// Контур сердца: x от -1 до 1, y вверх
+const OUTLINE=[...Array(361)].map((_,i)=>{const t=i*Math.PI/180;
+  return [Math.pow(Math.sin(t),3),(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*1.2]});
+const TOP=Math.max(...OUTLINE.map(p=>p[1])), BOTTOM=Math.min(...OUTLINE.map(p=>p[1]));
+
+// Отрезки сердца на высоте y: сверху их два (две «щёчки»), ниже один
+function spans(y){
+  const xs=[];
+  for(let i=1;i<OUTLINE.length;i++){
+    const [x0,y0]=OUTLINE[i-1],[x1,y1]=OUTLINE[i];
+    if((y0>y)!==(y1>y)) xs.push(x0+(y-y0)/(y1-y0)*(x1-x0));
+  }
+  xs.sort((a,b)=>a-b);
+  return xs.length===4?[[xs[0],xs[1]],[xs[2],xs[3]]]:xs.length?[[xs[0],xs[xs.length-1]]]:[];
+}
+
+function buildHeart(){
+  const R=heartR=Math.min(W*.94/2,(areaH-40)/(TOP-BOTTOM),330);
+  const cx=W/2, cy=areaH/2+R*(TOP+BOTTOM)/2+10;
+  items=[];
+  const uses=new Map(), widths=new Map();
+  for(const p of PHRASES){ctx.font=fontOf(p[0],100);widths.set(p,ctx.measureText(p[0]).width/100);uses.set(p,0)}
+
+  // Главная строка: во всю ширину сердца
+  ctx.font='900 100px Sofia';
+  const heroW=ctx.measureText(HERO).width/100;
+  const heroSize=Math.min(R*1.86/heroW,R*.62), heroH=heroSize*.72;
+  const heroY=cy+R*.05;
+  hero={text:HERO,lang:'по-русски',x:cx,y:heroY,w:heroSize*heroW,h:heroH,size:heroSize,hero:true};
+
+  const place=(top,h)=>{
+    const mid=top+h/2, size=h*1.2;
+    for(const [a,b] of spans((cy-mid)/R)){
+      const x0=cx+a*R, room=(b-a)*R, gap=size*.26;
+      if(room<size*1.1) continue;
+      // Перебираем случайные наборы фраз и берём тот, что ложится в строку почти без растяжения
+      let best=null;
+      for(let n=0;n<500;n++){
+        const row=[]; let w=0;
+        while(w<room*.97&&row.length<9){
+          const p=pick(PHRASES); if(row.includes(p)) continue;
+          row.push(p); w+=widths.get(p)*size+(row.length>1?gap:0);
+          if(Math.random()<.3&&w>room*.88) break;
+        }
+        const cost=Math.abs(Math.log(room/w))*9+row.reduce((s,p)=>s+uses.get(p),0)/row.length;
+        if(!best||cost<best.cost) best={row,w,cost};
+      }
+      const k=room/best.w; let x=x0;
+      for(const p of best.row){
+        const w=widths.get(p)*size*k; uses.set(p,uses.get(p)+1);
+        items.push({text:p[0],lang:p[1],x:x+w/2,y:mid,w,h,size,sx:k,sy:Math.min(1,k)});
+        x+=w+gap*k;
+      }
+    }
+  };
+
+  // Строки разной высоты, как в наборном плакате
+  const unit=Math.max(R*.083,12), rhythm=[1,1.3,.92,1.12,1.45,1];
+  const fill=(from,to)=>{
+    const n=Math.max(1,Math.round((to-from)/(unit*1.13))), hs=[...Array(n)].map((_,i)=>rhythm[i%rhythm.length]);
+    const k=(to-from)/hs.reduce((a,b)=>a+b); let y=from;
+    for(const h of hs){place(y,h*k);y+=h*k}
+  };
+  fill(cy-R*(TOP-.015),heroY-heroSize*.47);
+  fill(heroY+heroSize*.31,cy-R*(BOTTOM+.03));
+
+  const far=Math.max(...items.map(i=>Math.hypot(i.x-cx,i.y-heroY)));
+  for(const i of items){
+    i.d=Math.hypot(i.x-cx,i.y-heroY)/far;
+    i.ring=Math.min(RINGS-1,i.d*RINGS|0);
+    i.lag=Math.random()*.3; i.born=null; sprite(i);
+    i.angle=Math.atan2(i.y-heroY,i.x-cx); i.dist=Math.hypot(i.x-cx,i.y-heroY);
+    i.turn=1.1+Math.random()*.8;
+  }
+
+}
+
+// Каждая фраза рисуется один раз в свою картинку: так анимация не тормозит на телефоне
+function sprite(i){
+  const pad=i.size*.35, c=document.createElement('canvas');
+  c.width=Math.ceil((i.w+pad*2)*dpr); c.height=Math.ceil((i.h*1.5+pad*2)*dpr);
+  const g=c.getContext('2d');
+  g.scale(dpr,dpr); g.translate(c.width/dpr/2,c.height/dpr/2); g.scale(i.sx,i.sy);
+  g.font=fontOf(i.text,i.size); g.textAlign='center'; g.textBaseline='alphabetic';
+  g.fillStyle='#000'; g.fillText(i.text,0,i.size*.27);
+  i.img=c; i.iw=c.width/dpr; i.ih=c.height/dpr;
+}
+
+const pulse = u => u<0?0:Math.sin(Math.min(u*9,Math.PI))*Math.exp(-u*2.2);
+const throb = d => {const u=time-beatAt-d*.2;return pulse(u)+.55*pulse(u-.24)};
+
+function beat(){
+  beatAt=time;
+  if(beatNo<RINGS){for(const i of items) if(i.ring===beatNo) i.born=time+i.lag}
+  buzz(beatNo<RINGS?'medium':'soft');
+  beatNo++;
+}
+
+function resetHeart(){
+  time=0; beatNo=0; beatAt=-9; nextBeat=1.35; focus=null; focusUntil=6.6; say('');
+  for(const i of items) i.born=null;
+  if(calm){beatNo=RINGS;for(const i of items)i.born=-9}
+}
+
+function drawHeart(){
+  if(!calm&&time>=nextBeat){beat();nextBeat=time+(beatNo<=RINGS?.74:1.25)}
+  const cx=hero.x, cy=hero.y;
+
+  // Слова слетаются по спирали с краёв экрана и встают на место
+  const away=Math.max(W,H)*.62;
+  for(const i of items){
+    if(i.born===null||time<i.born) continue;
+    const age=(time-i.born)/1.15, g=ease(age), left=1-g, t=calm?0:throb(i.d);
+    const s=1+.05*t, a=i.angle-left*i.turn, d=(i.dist+left*away)*(1+.05*t);
+    ctx.globalAlpha=clamp(age*2.2);
+    ctx.drawImage(i.img,cx+Math.cos(a)*d-i.iw*s/2,cy+Math.sin(a)*d-i.ih*s/2,i.iw*s,i.ih*s);
+  }
+  ctx.globalAlpha=1;
+
+  // Главная фраза печатается по буквам и бьётся первой
+  const n=calm?99:Math.floor((time-.2)/.09);
+  if(n>0){
+    const s=1+(calm?0:.07*throb(0));
+    ctx.save(); ctx.translate(hero.x,hero.y); ctx.scale(s,s);
+    ctx.font=`900 ${hero.size}px Sofia`; ctx.textAlign='left'; ctx.fillStyle='#000';
+    ctx.fillText([...HERO].slice(0,n).join(''),-hero.w/2,hero.size*.25);
+    ctx.restore();
+  }
+
+  // Время от времени одна из фраз выходит вперёд, а внизу появляется её язык
+  if(beatNo>=RINGS&&time>focusUntil&&!calm){
+    focus={i:pick(items.filter(i=>i!==focus?.i)),at:time}; focusUntil=time+3; say(focus.i.lang);
+  }
+  if(focus&&!focus.i.hero){
+    const i=focus.i, k=calm?1:Math.min(back((time-focus.at)/.4),smooth((focusUntil-time)/.25));
+    if(k>0){
+      const size=i.size+(Math.max(34,heartR*.27)-i.size)*k;
+      ctx.font=fontOf(i.text,size); ctx.textAlign='center';
+      const half=Math.min(ctx.measureText(i.text).width/2,W/2-14), x=clamp(i.x,half+14,W-half-14);
+            // Выбранная фраза: белым по чёрной плашке
+      const pad=size*.22*clamp(k);
+      ctx.fillStyle='#000'; ctx.fillRect(x-half-pad,i.y-size*.56,half*2+pad*2,size*1.12);
+      ctx.fillStyle='#fff'; ctx.fillText(i.text,x,i.y+size*.26,W-28);
+    }
+  }
+}
+
+function tapHeart(x,y){
+  if(beatNo<RINGS) return;
+  const hit=[...items,hero].find(i=>Math.abs(x-i.x)<i.w/2+4&&Math.abs(y-i.y)<i.h/2+1);
+  if(hit){focus={i:hit,at:time};focusUntil=time+4;say(hit.lang)}
+  if(!calm){beat();nextBeat=time+1.25}
+}
+
+// ───────────── Гибискус из символов ─────────────
+
+const RAMP=" .':;~=+*xoX%#&@", TONES=8;   // от тени к свету
+let cols=0, rows=0, cw=0, ch=0, zbuf, shade, tone, atlas, aw=0, ah=0;
+let yaw=0, spin=.3, unit=1, originY=0, bloomNow=-1;
+
+function buildFlower(){
+  cw=clamp(W/92,4,7.5); ch=cw*1.7;
+  cols=Math.ceil(W/cw); rows=Math.ceil(areaH/ch);
+  zbuf=new Float32Array(cols*rows); shade=new Float32Array(cols*rows); tone=new Uint8Array(cols*rows);
+  unit=Math.min(W*.40,areaH/3.95); originY=areaH/2-unit*.58;
+  // Все символы всех оттенков готовим заранее, чтобы не рисовать текст каждый кадр
+  aw=Math.ceil(cw*1.5*dpr); ah=Math.ceil(ch*1.2*dpr);
+  atlas=document.createElement('canvas'); atlas.width=aw*RAMP.length; atlas.height=ah*TONES;
+  const g=atlas.getContext('2d');
+  g.font=`600 ${cw*1.75*dpr}px Plex,Menlo,monospace`; g.textAlign='center'; g.textBaseline='middle';
+  for(let v=0;v<TONES;v++){
+    g.fillStyle=`rgba(255,255,255,${.42+.58*v/(TONES-1)})`;
+    [...RAMP].forEach((c,k)=>g.fillText(c,(k+.5)*aw,(v+.5)*ah));
+  }
+}
+
+// Гибискус: пять широких лепестков внахлёст, в бутоне они скручены винтом
+const petals=[...Array(5)].map((_,i)=>{
+  const nu=100, nv=76;
+  return {i,nu,nv,at:i*Math.PI*.4,pos:new Float32Array(nu*nv*3),nor:new Float32Array(nu*nv*3)};
+});
+
+function shapeFlower(bloom){
+  if(Math.abs(bloom-bloomNow)<.002) return; bloomNow=bloom;
+  for(const q of petals){
+    const {i,nu,nv,at,pos,nor}=q, open=smooth(bloom*1.25-.0625*i);
+    for(let a=0,k=0;a<nu;a++){
+      const u=a/(nu-1)*2-1, au=Math.abs(u);
+      const len=1.10*(1-.36*Math.pow(au,2.3)+.024*Math.sin(u*9+i*2.1));
+      let rad=.05, y=0;
+      for(let b=0;b<nv;b++,k+=3){
+        // Меридиан: узкая воронка, которая к краю раскрывается и чуть отгибается
+        const v=b/(nv-1), lean=open*(.30+1.55*Math.pow(v,.8))+(1-open)*(.24-.42*v), d=len/(nv-1);
+        rad=Math.max(.03,rad+Math.sin(lean)*d); y+=Math.cos(lean)*d;
+        const half=(.66+.12*Math.sin(Math.PI*Math.min(1,v*1.1)))*(1+.5*(1-open));
+        const ang=at+u*half+(1-open)*v*1.9;
+        const wave=open*v*v*(.035*Math.sin(u*7.5+i*1.9+v*2)), lap=.075*u*(.3+v);
+        const R=rad+lap*(1-open)*.8;
+        pos[k]=R*Math.cos(ang); pos[k+1]=y+wave+lap*open; pos[k+2]=R*Math.sin(ang);
+      }
+    }
+    for(let a=0;a<nu;a++) for(let b=0;b<nv;b++){
+      const A=3*(Math.min(a+1,nu-1)*nv+b), B=3*(Math.max(a-1,0)*nv+b);
+      const C=3*(a*nv+Math.min(b+1,nv-1)), D=3*(a*nv+Math.max(b-1,0)), k=3*(a*nv+b);
+      const ux=pos[A]-pos[B],uy=pos[A+1]-pos[B+1],uz=pos[A+2]-pos[B+2];
+      const vx=pos[C]-pos[D],vy=pos[C+1]-pos[D+1],vz=pos[C+2]-pos[D+2];
+      const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=Math.hypot(x,y,z)||1;
+      nor[k]=x/l; nor[k+1]=y/l; nor[k+2]=z/l;
+    }
+  }
+}
+
+// x вправо, y вверх, z к зрителю
+function plot(x,y,z,light,kind){
+  const c=Math.floor((W/2+x*unit)/cw), r=Math.floor((originY-y*unit)/ch);
+  if(c<0||r<0||c>=cols||r>=rows) return;
+  const k=r*cols+c;
+  if(z>zbuf[k]){zbuf[k]=z;shade[k]=light;tone[k]=kind}
+}
+
+const LX=-.52, LY=.66, LZ=.54;
+const lit=(x,y,z)=>{if(z<0){x=-x;y=-y;z=-z}return Math.max(0,x*LX+y*LY+z*LZ)};
+const LOW=-2.55, EMPTY=-99;
+const stemX=y=>.20*Math.sin(y*1.15)*Math.min(1,-y);
+
+function drawFlower(){
+  const t=calm?99:time;
+  const grow=smooth(t/1.9), bud=ease((t-1.5)/1.1), bloom=smooth((t-2.2)/4), sway=calm?0:Math.sin(time*.9)*.035;
+  zbuf.fill(EMPTY);
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), top=LOW-LOW*grow;
+  const bend=y=>sway*(y-LOW)*(y-LOW)/4;
+
+  // Стебель
+  for(let y=LOW;y<=top;y+=.012) for(let a=0;a<6.28;a+=.35){
+    const nx=Math.cos(a), nz=Math.sin(a), px=stemX(y)+.042*nx, pz=.042*nz;
+    plot(px*cy+pz*sy+bend(y),y,-px*sy+pz*cy,.16+.62*lit(nx*cy+nz*sy,.1,-nx*sy+nz*cy),1);
+  }
+
+  // Листья: [высота, направление, длина]
+  for(const [ly,dir,len] of [[-2.2,.45,1.12],[-1.75,3.4,1.02],[-1.2,5.6,.7]]){
+    const g=ease((top-ly)/1.1); if(g<=0) continue;
+    const dc=Math.cos(dir+yaw), ds=Math.sin(dir+yaw), bx=stemX(ly);
+    for(let u=0;u<=1;u+=.009){
+      const teeth=1+.20*((u*9)%1), w=.20*len*Math.sin(Math.PI*Math.pow(u,.7))*teeth*g, out=u*len*g*.86, up=(1.1*u-.42*u*u)*len*g;
+      for(let v=-1;v<=1;v+=.05){
+        const side=v*w, av=Math.abs(v);
+        const x=bx*cy+out*dc-side*(.5*dc+.7*ds), z=-bx*sy+out*ds+side*.5*dc, yy=ly+up+side*.8;
+        const rib=av<.08?.26:((u*7-av*1.2+9)%1<.17?.11:0);
+        plot(x+bend(yy),yy,z,(v>0?.42:.20)+.10*u-.08*av+rib*1.5,1);
+      }
+    }
+  }
+
+  if(bud>0){
+    shapeFlower(bloom);
+    const size=(.58+.52*smooth((t-1.5)/4))*bud, tilt=.16+.86*bloom, roll=-.72*bloom, dx=bend(0);
+    const ct=Math.cos(tilt), st=Math.sin(tilt), cr=Math.cos(roll), sr=Math.sin(roll);
+    // Из системы цветка на экран: наклон к зрителю и немного вбок
+    const put3=(x,y,z,light,kind)=>{
+      const Y=y*ct-z*st;
+      plot((x*cr-Y*sr)*size+dx,(x*sr+Y*cr)*size,(y*st+z*ct)*size,light,kind);
+    };
+    // Чашелистики
+    for(let s=0;s<5;s++){
+      const a=s*1.2566+yaw, ca=Math.cos(a), sa=Math.sin(a), fold=.45+.95*bloom;
+      for(let u=0;u<=1;u+=.025) for(let v=-1;v<=1;v+=.16){
+        const w=.15*Math.sin(Math.PI*(.25+.75*u))*v, o=u*.6*Math.sin(fold), h=u*.6*Math.cos(fold)-.05;
+        put3(o*ca-w*sa,h,o*sa+w*ca-.05,.30+.35*u,1);
+      }
+    }
+    // Лепестки: тёмное горлышко, прожилки веером, светлая волнистая кромка
+    for(const {i,nu,nv,pos,nor} of petals) for(let a=0,k=0;a<nu;a++){
+      const u=a/(nu-1)*2-1;
+      for(let b=0;b<nv;b++,k+=3){
+        const e=b/(nv-1), x=pos[k]*cy+pos[k+2]*sy, z=-pos[k]*sy+pos[k+2]*cy;
+        const nx=nor[k]*cy+nor[k+2]*sy, nz=-nor[k]*sy+nor[k+2]*cy, ny=nor[k+1], nY=ny*ct-nz*st;
+        const l=lit(nx*cr-nY*sr,nx*sr+nY*cr,ny*st+nz*ct);
+        const fan=Math.abs((u*(3.1+.5*e)+10.5)%1-.5), vein=fan<.07&&e>.3&&e<.86&&Math.abs(u)<.9?.55:1;
+        const throat=.04+.96*smooth((e-.20)/.42), closed=1-bloom;
+        const light=(.30+.62*l)*(throat+(1-throat)*closed*.6)*vein*(bloom*(.30+.70*smooth((u+1)/.95))+closed)+((e>.95||u>.95&&e>.4)?.22:0);
+        put3(x,pos[k+1],z,light,0);
+      }
+    }
+    // Столбик с тычинками и пятью рыльцами
+    const col=1.42*smooth((bloom-.25)/.6);
+    if(col>.02){
+      const ball=(x,y,z,R,light)=>{for(let a=0;a<6.28;a+=.7)for(let b=-1;b<=1;b+=.5){const c=Math.sqrt(1-b*b)*R;put3(x+c*Math.cos(a),y+b*R,z+c*Math.sin(a),light,1)}};
+      const arc=y=>.10*y*y;                      // столбик чуть изгибается вверх
+      for(let y=0;y<=col;y+=.010) for(let a=0;a<6.28;a+=.6){
+        const R=.032-.008*y; put3(R*Math.cos(a),y,R*Math.sin(a)-arc(y),.72+.2*Math.cos(a+2),1);
+      }
+      for(let n=0;n<22;n++){
+        const f=.42+.50*n/21, y=f*col, a=n*2.39996+yaw, R=.118*(1.1-.45*(n/21));
+        for(let q=.2;q<1;q+=.2) put3(R*q*Math.cos(a),y+.03*q,R*q*Math.sin(a)-arc(y),.42,1);
+        ball(R*Math.cos(a),y+.03,R*Math.sin(a)-arc(y),.020,.99);
+      }
+      for(let n=0;n<5;n++){
+        const a=n*1.2566+yaw;
+        for(let q=0;q<=1;q+=.2) put3(.10*q*Math.cos(a),col+.08*q,.10*q*Math.sin(a)-arc(col),.7,1);
+        ball(.10*Math.cos(a),col+.09,.10*Math.sin(a)-arc(col),.030,.99);
+      }
+    }
+  }
+
+  // Тень там, где соседний лепесток ближе к зрителю: так видны края
+  for(let r=2,k;r<rows-2;r++) for(let c=3;c<cols-3;c++){
+    k=r*cols+c; const z=zbuf[k]; if(z===EMPTY||tone[k]) continue;
+    let o=0;
+    for(const n of [k-1,k+1,k-2,k+2,k-cols,k+cols,k-3,k+3,k+2*cols]) o+=clamp((zbuf[n]-z-.03)*(tone[n]?20:7));
+    if(o>0) shade[k]*=1-.80*Math.min(1,o*.36);
+  }
+
+  const last=RAMP.length-1, ox=(cw-aw/dpr)/2, oy=(ch-ah/dpr)/2;
+  for(let r=0,k=0;r<rows;r++) for(let c=0;c<cols;c++,k++){
+    if(zbuf[k]===EMPTY) continue;
+    const v=clamp(shade[k],0,.999), glyph=Math.round(v*last);
+    if(glyph) ctx.drawImage(atlas,glyph*aw,(v*TONES|0)*ah,aw,ah,c*cw+ox,r*ch+oy,aw/dpr,ah/dpr);
+  }
+  if(t>5.5) say(HERO);
+}
+
+function resetFlower(){time=0;yaw=.6;spin=.3;bloomNow=-1;say('')}
+
+// ───────────── Запуск ─────────────
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,3); W=innerWidth; H=innerHeight;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  areaH=H-document.querySelector('footer').offsetHeight-8;
+  buildHeart(); buildFlower();
+  if(scene==='heart'&&beatNo>=RINGS){for(const i of items)i.born=-9;focus=null}
+  else if(scene==='heart') resetHeart();
+}
+
+function show(name){
+  scene=name; const flower=name==='flower';
+  document.body.classList.toggle('flower',flower);
+  swap.textContent=flower?'сердце':'цветок';
+  canvas.setAttribute('aria-label',flower?'Гибискус из символов ASCII, который распускается':'Сердце из слов «люблю тебя» на разных языках мира');
+  if(inTelegram) try{const c=flower?'#000000':'#ffffff';tg.setBackgroundColor(c);tg.setHeaderColor(c);tg.setBottomBarColor?.(c)}catch{}
+  flower?resetFlower():resetHeart();
+}
+
+let drag=null, acc=0;
+canvas.addEventListener('pointerdown',e=>{
+  if(scene==='heart') return tapHeart(e.clientX,e.clientY);
+  drag=e.clientX; spin=0; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(drag===null) return;
+  const d=(e.clientX-drag)*.011; drag=e.clientX; yaw+=d; spin=clamp(d*40,-5,5);
+});
+for(const n of ['pointerup','pointercancel']) canvas.addEventListener(n,()=>{drag=null});
+swap.addEventListener('click',()=>{buzz('light');show(scene==='heart'?'flower':'heart')});
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min((now-last)/1000,.05); last=now; acc+=dt;
+  if(scene==='flower'&&acc<1/31) return;        // символам хватает 30 кадров в секунду
+  time+=acc;
+  if(scene==='flower'&&drag===null&&!calm){yaw+=spin*acc;spin+=((spin<0?-.3:.3)-spin)*Math.min(1,acc*1.6)}
+  acc=0;
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  scene==='heart'?drawHeart():drawFlower();
+}
+
+const letters=HERO+PHRASES.map(p=>p[0]).filter(inSofia).join('');
+Promise.race([
+  Promise.all([document.fonts.load('800 20px Sofia',letters),document.fonts.load('600 20px Plex','@')]).catch(()=>{}),
+  new Promise(r=>setTimeout(r,2500)),
+]).then(()=>{
+  if(inTelegram) try{tg.ready();tg.expand();tg.disableVerticalSwipes?.()}catch{}
+  const start=tg?.initDataUnsafe?.start_param||new URLSearchParams(location.search).get('scene');
+  resize(); show(start==='flower'?'flower':'heart');
+  let wait; addEventListener('resize',()=>{clearTimeout(wait);wait=setTimeout(resize,120)});
+  requestAnimationFrame(n=>{last=n;frame(n)});
+});
+}
+</script>
+</body>
+</html>
